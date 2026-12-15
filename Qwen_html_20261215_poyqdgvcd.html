@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Игра Мемори</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #A8E6CF 0%, #B8F2E6 50%, #C7F9CC 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* ===== СТАРТОВЫЙ ЭКРАН ===== */
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-image: url('start_screen.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding-bottom: 10vh;
+            z-index: 2000;
+        }
+
+        .start-screen.hidden {
+            display: none;
+        }
+
+        .start-btn {
+            padding: 25px 70px;
+            font-size: 36px;
+            font-family: 'Permanent Marker', cursive;
+            background: linear-gradient(135deg, #ADFF2F 0%, #7FFF00 100%);
+            color: #2d5016;
+            border: 4px solid #2d5016;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 6px 6px 0 #2d5016, 0 10px 25px rgba(0,0,0,0.3);
+            transition: transform 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transform: rotate(-3deg);
+        }
+
+        .start-btn:hover {
+            transform: scale(1.1) rotate(-3deg);
+        }
+
+        .start-btn:active {
+            transform: scale(1.05) rotate(-3deg);
+            box-shadow: 3px 3px 0 #2d5016;
+        }
+
+        h1 {
+            font-family: 'Permanent Marker', cursive;
+            color: #2d5016;
+            font-size: 56px;
+            margin-bottom: 20px;
+            text-shadow: 
+                3px 3px 0 #ADFF2F,
+                6px 6px 0 rgba(0,0,0,0.15);
+            letter-spacing: 3px;
+            transform: rotate(-2deg);
+            text-align: center;
+        }
+
+        .stats {
+            font-family: 'Permanent Marker', cursive;
+            color: #2d5016;
+            font-size: 22px;
+            margin-bottom: 20px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.5);
+            padding: 10px 25px;
+            border-radius: 15px;
+            border: 3px dashed #2d5016;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            max-width: 500px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            border: 4px dashed #2d5016;
+        }
+
+        .card {
+            width: 100px;
+            height: 100px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            overflow: hidden;
+            border: 3px solid #2d5016;
+            transition: box-shadow 0.3s, border-color 0.3s;
+        }
+
+        .card-front {
+            background: #f5576c;
+        }
+
+        .card-front img, .card-back img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-back {
+            background: white;
+            transform: rotateY(180deg);
+        }
+
+        .card.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched .card-back {
+            border: 4px solid #28a745;
+            box-shadow: 0 0 20px rgba(40, 167, 69, 0.8);
+        }
+
+        /* ===== ТРЯСКА И КРАСНОЕ СВЕЧЕНИЕ ПРИ ОШИБКЕ ===== */
+        .card.error .card-inner {
+            animation: shake 0.5s ease;
+        }
+
+        .card.error .card-back {
+            border: 4px solid #ff1744 !important;
+            box-shadow: 
+                0 0 25px rgba(255, 23, 68, 0.9),
+                0 0 50px rgba(255, 23, 68, 0.6),
+                inset 0 0 20px rgba(255, 23, 68, 0.3) !important;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: rotateY(180deg) translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: rotateY(180deg) translateX(-8px); }
+            20%, 40%, 60%, 80% { transform: rotateY(180deg) translateX(8px); }
+        }
+
+        .reset-btn {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 22px;
+            font-family: 'Permanent Marker', cursive;
+            background: linear-gradient(135deg, #ADFF2F 0%, #7FFF00 100%);
+            color: #2d5016;
+            border: 3px solid #2d5016;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 4px 4px 0 #2d5016;
+            transition: transform 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .reset-btn:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0 #2d5016;
+        }
+
+        .reset-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 #2d5016;
+        }
+
+        .win-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #A8E6CF 0%, #C7F9CC 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 5px solid #2d5016;
+            display: none;
+            z-index: 1500;
+        }
+
+        .win-message.show {
+            display: block;
+            animation: popIn 0.5s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0) rotate(-10deg); }
+            100% { transform: translate(-50%, -50%) scale(1) rotate(0); }
+        }
+
+        .win-message h2 {
+            font-family: 'Permanent Marker', cursive;
+            color: #2d5016;
+            font-size: 42px;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 0 #ADFF2F;
+        }
+
+        .win-message p {
+            font-family: 'Permanent Marker', cursive;
+            font-size: 22px;
+            margin-bottom: 20px;
+            color: #2d5016;
+        }
+
+        /* ===== 3D ЛАПКИ ===== */
+        .paw {
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+            animation: pawFade 1.5s ease-out forwards;
+            user-select: none;
+            width: 50px;
+            height: 50px;
+            transform: translate(-50%, -50%) scale(0.3) rotate(var(--rotation));
+        }
+
+        @keyframes pawFade {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.3) rotate(var(--rotation));
+            }
+            30% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2) rotate(var(--rotation));
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.9) rotate(var(--rotation));
+            }
+        }
+
+        /* ===== CANVAS ДЛЯ ШАРОВ ===== */
+        #balloonsCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1400;
+        }
+
+        #balloonsCanvas.active {
+            pointer-events: auto;
+            cursor: crosshair;
+        }
+
+        .balloon-counter {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-family: 'Permanent Marker', cursive;
+            font-size: 24px;
+            color: #2d5016;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 15px;
+            border: 3px solid #2d5016;
+            z-index: 1600;
+            display: none;
+        }
+
+        .balloon-counter.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- СТАРТОВЫЙ ЭКРАН -->
+    <div class="start-screen" id="startScreen">
+        <button class="start-btn" onclick="startGame()">🐾 Начать игру 🐾</button>
+    </div>
+
+    <h1>🐾 Мемори 🐾</h1>
+    <div class="stats">
+        <div>Ходы: <span id="moves">0</span></div>
+        <div>Найдено пар: <span id="pairs">0</span> / 6</div>
+    </div>
+    
+    <div class="game-board" id="gameBoard"></div>
+    
+    <button class="reset-btn" onclick="initGame()">🔄 Новая игра</button>
+
+    <div class="balloon-counter" id="balloonCounter">
+        🎈 Лопнуто: <span id="poppedCount">0</span>
+    </div>
+
+    <div class="win-message" id="winMessage">
+        <h2>🎉 Победа!</h2>
+        <p>Все пары найдены за <span id="finalMoves"></span> ходов!</p>
+        <p style="font-size: 18px; margin-top: 10px;">🎈 Лопайте шарики! 🎈</p>
+        <button class="reset-btn" onclick="initGame()" style="margin-top: 20px;">Играть снова</button>
+    </div>
+
+    <canvas id="balloonsCanvas"></canvas>
+
+    <script>
+        // ===== НАЗВАНИЯ ФАЙЛОВ КАРТОЧЕК =====
+        const cardImages = [
+            'card_1.jpg',
+            'card_2.jpg',
+            'card_3.jpg',
+            'card_4.jpg',
+            'card_5.jpg',
+            'card_6.jpg'
+        ];
+
+        const cardBackImage = 'card_back.jpg';
+
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let canFlip = true;
+
+        // ===== 3D ЛАПКИ (SVG с градиентом) =====
+        const pawColors = [
+            { main: '#FF6B9D', light: '#FFB3D1', dark: '#C44574' },
+            { main: '#FFB84D', light: '#FFD89B', dark: '#C48020' },
+            { main: '#7FD1AE', light: '#B8E8D2', dark: '#4A9A7A' },
+            { main: '#B088F9', light: '#D4BEFF', dark: '#7A55C4' },
+            { main: '#FF8C94', light: '#FFB8BD', dark: '#C4555D' },
+            { main: '#6BCBFF', light: '#B3E3FF', dark: '#3A9ACC' }
+        ];
+
+        function createPawSVG(color) {
+            // 3D лапка с градиентом, бликом и тенью
+            return `
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%; filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.4));">
+                    <defs>
+                        <radialGradient id="padGrad_${color.main.replace('#','')}" cx="35%" cy="35%">
+                            <stop offset="0%" stop-color="${color.light}"/>
+                            <stop offset="60%" stop-color="${color.main}"/>
+                            <stop offset="100%" stop-color="${color.dark}"/>
+                        </radialGradient>
+                    </defs>
+                    <!-- Основная подушечка -->
+                    <ellipse cx="50" cy="65" rx="22" ry="20" fill="url(#padGrad_${color.main.replace('#','')})" stroke="${color.dark}" stroke-width="1.5"/>
+                    <!-- Блики на основной подушечке -->
+                    <ellipse cx="42" cy="58" rx="6" ry="4" fill="white" opacity="0.5"/>
+                    <!-- 4 пальчика -->
+                    <ellipse cx="25" cy="40" rx="9" ry="11" fill="url(#padGrad_${color.main.replace('#','')})" stroke="${color.dark}" stroke-width="1.5"/>
+                    <ellipse cx="42" cy="28" rx="9" ry="11" fill="url(#padGrad_${color.main.replace('#','')})" stroke="${color.dark}" stroke-width="1.5"/>
+                    <ellipse cx="58" cy="28" rx="9" ry="11" fill="url(#padGrad_${color.main.replace('#','')})" stroke="${color.dark}" stroke-width="1.5"/>
+                    <ellipse cx="75" cy="40" rx="9" ry="11" fill="url(#padGrad_${color.main.replace('#','')})" stroke="${color.dark}" stroke-width="1.5"/>
+                    <!-- Блики на пальчиках -->
+                    <ellipse cx="23" cy="36" rx="3" ry="2" fill="white" opacity="0.6"/>
+                    <ellipse cx="40" cy="24" rx="3" ry="2" fill="white" opacity="0.6"/>
+                    <ellipse cx="56" cy="24" rx="3" ry="2" fill="white" opacity="0.6"/>
+                    <ellipse cx="73" cy="36" rx="3" ry="2" fill="white" opacity="0.6"/>
+                </svg>
+            `;
+        }
+
+        let lastPawTime = 0;
+        const pawDelay = 80;
+
+        document.addEventListener('mousemove', (e) => {
+            const now = Date.now();
+            if (now - lastPawTime < pawDelay) return;
+
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+            const sideZone = 120;
+
+            const isOnSide = 
+                e.clientX < sideZone || 
+                e.clientX > screenWidth - sideZone ||
+                e.clientY < sideZone || 
+                e.clientY > screenHeight - sideZone;
+
+            if (isOnSide) {
+                createPaw(e.clientX, e.clientY);
+                lastPawTime = now;
+            }
+        });
+
+        function createPaw(x, y) {
+            const paw = document.createElement('div');
+            paw.className = 'paw';
+            
+            const randomColor = pawColors[Math.floor(Math.random() * pawColors.length)];
+            const randomRotation = Math.floor(Math.random() * 360);
+            const randomSize = 40 + Math.floor(Math.random() * 25);
+            
+            paw.innerHTML = createPawSVG(randomColor);
+            paw.style.left = x + 'px';
+            paw.style.top = y + 'px';
+            paw.style.width = randomSize + 'px';
+            paw.style.height = randomSize + 'px';
+            paw.style.setProperty('--rotation', randomRotation + 'deg');
+            
+            document.body.appendChild(paw);
+            
+            setTimeout(() => {
+                paw.remove();
+            }, 1500);
+        }
+
+        // ===== ПОЗДРАВИТЕЛЬНАЯ МЕЛОДИЯ (Web Audio API) =====
+        let audioCtx = null;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioCtx;
+        }
+
+        function playNote(frequency, startTime, duration, type = 'sine') {
+            const ctx = getAudioContext();
+            const oscillator = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            
+            oscillator.type = type;
+            oscillator.frequency.value = frequency;
+            
+            // Плавное затухание
+            gainNode.gain.setValueAtTime(0, startTime);
+            gainNode.gain.linearRampToValueAtTime(0.3, startTime + 0.02);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            
+            oscillator.start(startTime);
+            oscillator.stop(startTime + duration);
+        }
+
+        function playMatchSound() {
+            // Короткий приятный звук при нахождении пары
+            const ctx = getAudioContext();
+            const now = ctx.currentTime;
+            playNote(523.25, now, 0.15, 'sine');       // До
+            playNote(659.25, now + 0.1, 0.15, 'sine'); // Ми
+            playNote(783.99, now + 0.2, 0.25, 'sine'); // Соль
+        }
+
+        function playWinMelody() {
+            // Весёлая поздравительная мелодия
+            const ctx = getAudioContext();
+            const now = ctx.currentTime;
+            
+            // Мелодия: частоты и длительности
+            const melody = [
+                { freq: 523.25, dur: 0.2 },   // До
+                { freq: 659.25, dur: 0.2 },   // Ми
+                { freq: 783.99, dur: 0.2 },   // Соль
+                { freq: 1046.50, dur: 0.3 },  // До (высокая)
+                { freq: 0, dur: 0.1 },        // Пауза
+                { freq: 783.99, dur: 0.15 },  // Соль
+                { freq: 1046.50, dur: 0.4 },  // До (высокая)
+                { freq: 0, dur: 0.1 },        // Пауза
+                { freq: 1174.66, dur: 0.2 },  // Ре
+                { freq: 1046.50, dur: 0.2 },  // До
+                { freq: 880.00, dur: 0.2 },   // Ля
+                { freq: 783.99, dur: 0.2 },   // Соль
+                { freq: 1046.50, dur: 0.5 }   // До (финальная)
+            ];
+            
+            let time = now;
+            melody.forEach(note => {
+                if (note.freq > 0) {
+                    playNote(note.freq, time, note.dur, 'triangle');
+                    // Добавляем гармонику для богатства звука
+                    playNote(note.freq * 2, time, note.dur * 0.5, 'sine');
+                }
+                time += note.dur;
+            });
+        }
+
+        function playErrorSound() {
+            // Короткий звук ошибки
+            const ctx = getAudioContext();
+            const now = ctx.currentTime;
+            playNote(220, now, 0.15, 'sawtooth');
+            playNote(180, now + 0.1, 0.2, 'sawtooth');
+        }
+
+        // ===== 3D ШАРЫ (Canvas) =====
+        const canvas = document.getElementById('balloonsCanvas');
+        const ctx = canvas.getContext('2d');
+        let balloons = [];
+        let particles = [];
+        let balloonsActive = false;
+        let poppedCount = 0;
+        let animationId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const balloonColors = [
+            { main: '#FF4081', light: '#FF80AB', dark: '#C51162' },
+            { main: '#FFD740', light: '#FFE57F', dark: '#FFC400' },
+            { main: '#69F0AE', light: '#B9F6CA', dark: '#00C853' },
+            { main: '#40C4FF', light: '#80D8FF', dark: '#0091EA' },
+            { main: '#E040FB', light: '#EA80FC', dark: '#AA00FF' },
+            { main: '#FF6E40', light: '#FF9E80', dark: '#DD2C00' },
+            { main: '#7C4DFF', light: '#B388FF', dark: '#6200EA' }
+        ];
+
+        class Balloon {
+            constructor() {
+                this.radius = 30 + Math.random() * 25;
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + this.radius + Math.random() * 200;
+                this.vy = -(1.5 + Math.random() * 2);
+                this.vx = (Math.random() - 0.5) * 1;
+                this.wobble = Math.random() * Math.PI * 2;
+                this.wobbleSpeed = 0.02 + Math.random() * 0.03;
+                this.color = balloonColors[Math.floor(Math.random() * balloonColors.length)];
+                this.alive = true;
+                this.rotation = (Math.random() - 0.5) * 0.3;
+            }
+
+            update() {
+                if (!this.alive) return;
+                this.wobble += this.wobbleSpeed;
+                this.x += this.vx + Math.sin(this.wobble) * 0.5;
+                this.y += this.vy;
+                
+                // Если шар улетел за верх — появляется снизу
+                if (this.y < -this.radius * 2) {
+                    this.y = canvas.height + this.radius;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+
+            draw() {
+                if (!this.alive) return;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+
+                // Тень шара
+                ctx.beginPath();
+                ctx.ellipse(3, 5, this.radius, this.radius, 0, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                ctx.fill();
+
+                // Основной шар с 3D градиентом
+                const gradient = ctx.createRadialGradient(
+                    -this.radius * 0.3, -this.radius * 0.3, this.radius * 0.1,
+                    0, 0, this.radius
+                );
+                gradient.addColorStop(0, this.color.light);
+                gradient.addColorStop(0.5, this.color.main);
+                gradient.addColorStop(1, this.color.dark);
+
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+
+                // Блик
+                ctx.beginPath();
+                ctx.ellipse(-this.radius * 0.35, -this.radius * 0.35, this.radius * 0.25, this.radius * 0.15, -0.5, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.6)';
+                ctx.fill();
+
+                // Маленький блик
+                ctx.beginPath();
+                ctx.arc(-this.radius * 0.2, -this.radius * 0.5, this.radius * 0.08, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.9)';
+                ctx.fill();
+
+                // Узелок снизу
+                ctx.beginPath();
+                ctx.moveTo(-4, this.radius);
+                ctx.lineTo(4, this.radius);
+                ctx.lineTo(0, this.radius + 8);
+                ctx.closePath();
+                ctx.fillStyle = this.color.dark;
+                ctx.fill();
+
+                // Верёвочка
+                ctx.beginPath();
+                ctx.moveTo(0, this.radius + 8);
+                ctx.quadraticCurveTo(Math.sin(this.wobble) * 10, this.radius + 40, 0, this.radius + 70);
+                ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            contains(mx, my) {
+                const dx = mx - this.x;
+                const dy = my - this.y;
+                return Math.sqrt(dx * dx + dy * dy) < this.radius;
+            }
+
+            pop() {
+                this.alive = false;
+                // Создаём частицы взрыва
+                const particleCount = 15 + Math.floor(Math.random() * 10);
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push(new Particle(this.x, this.y, this.color));
+                }
+                poppedCount++;
+                document.getElementById('poppedCount').textContent = poppedCount;
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * 5;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.life = 1;
+                this.decay = 0.015 + Math.random() * 0.02;
+                this.size = 3 + Math.random() * 5;
+                this.color = Math.random() > 0.5 ? color.main : color.light;
+                this.gravity = 0.15;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.vx *= 0.98;
+                this.life -= this.decay;
+            }
+
+            draw() {
+                if (this.life <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function animateBalloons() {
+            if (!balloonsActive) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            balloons.forEach(b => {
+                b.update();
+                b.draw();
+            });
+
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            // Удаляем мёртвые частицы
+            particles = particles.filter(p => p.life > 0);
+
+            animationId = requestAnimationFrame(animateBalloons);
+        }
+
+        function startBalloons() {
+            balloonsActive = true;
+            poppedCount = 0;
+            document.getElementById('poppedCount').textContent = '0';
+            document.getElementById('balloonCounter').classList.add('show');
+            canvas.classList.add('active');
+            
+            balloons = [];
+            particles = [];
+            
+            // Создаём начальное количество шаров
+            for (let i = 0; i < 15; i++) {
+                const b = new Balloon();
+                b.y = Math.random() * canvas.height;
+                balloons.push(b);
+            }
+            
+            // Периодически добавляем новые шары
+            balloonInterval = setInterval(() => {
+                if (balloonsActive && balloons.length < 25) {
+                    balloons.push(new Balloon());
+                }
+            }, 800);
+            
+            animateBalloons();
+        }
+
+        let balloonInterval = null;
+
+        function stopBalloons() {
+            balloonsActive = false;
+            canvas.classList.remove('active');
+            document.getElementById('balloonCounter').classList.remove('show');
+            if (balloonInterval) {
+                clearInterval(balloonInterval);
+                balloonInterval = null;
+            }
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            balloons = [];
+            particles = [];
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Обработка кликов по шарам
+        canvas.addEventListener('click', (e) => {
+            if (!balloonsActive) return;
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            
+            for (let i = balloons.length - 1; i >= 0; i--) {
+                if (balloons[i].alive && balloons[i].contains(mx, my)) {
+                    balloons[i].pop();
+                    break;
+                }
+            }
+        });
+
+        // Лопаем шары также при наведении (дополнительно)
+        canvas.addEventListener('mousemove', (e) => {
+            if (!balloonsActive) return;
+            const rect = canvas.getBoundingClientRect();
+            const mx = e.clientX - rect.left;
+            const my = e.clientY - rect.top;
+            
+            for (let i = balloons.length - 1; i >= 0; i--) {
+                if (balloons[i].alive && balloons[i].contains(mx, my)) {
+                    balloons[i].pop();
+                    break;
+                }
+            }
+        });
+
+        // ===== ЛОГИКА ИГРЫ =====
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            initGame();
+        }
+
+        function initGame() {
+            stopBalloons();
+            const gameBoard = document.getElementById('gameBoard');
+            gameBoard.innerHTML = '';
+            
+            cards = [...cardImages, ...cardImages];
+            cards = shuffleArray(cards);
+            
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            canFlip = true;
+            
+            updateStats();
+            document.getElementById('winMessage').classList.remove('show');
+            
+            cards.forEach((imageFile, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.index = index;
+                card.dataset.image = imageFile;
+                
+                card.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-front">
+                            <img src="${cardBackImage}" alt="Рубашка">
+                        </div>
+                        <div class="card-back">
+                            <img src="${imageFile}" alt="Карточка">
+                        </div>
+                    </div>
+                `;
+                
+                card.addEventListener('click', () => flipCard(card));
+                gameBoard.appendChild(card);
+            });
+        }
+
+        function flipCard(card) {
+            if (!canFlip || card.classList.contains('flipped') || card.classList.contains('matched') || card.classList.contains('error')) {
+                return;
+            }
+            
+            card.classList.add('flipped');
+            flippedCards.push(card);
+            
+            if (flippedCards.length === 2) {
+                moves++;
+                updateStats();
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            canFlip = false;
+            const [card1, card2] = flippedCards;
+            const match = card1.dataset.image === card2.dataset.image;
+            
+            if (match) {
+                setTimeout(() => {
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    matchedPairs++;
+                    updateStats();
+                    playMatchSound();
+                    flippedCards = [];
+                    canFlip = true;
+                    
+                    if (matchedPairs === 6) {
+                        setTimeout(() => {
+                            showWinMessage();
+                            playWinMelody();
+                            startBalloons();
+                        }, 500);
+                    }
+                }, 500);
+            } else {
+                // ТРЯСКА И КРАСНОЕ СВЕЧЕНИЕ
+                card1.classList.add('error');
+                card2.classList.add('error');
+                playErrorSound();
+                
+                setTimeout(() => {
+                    card1.classList.remove('flipped', 'error');
+                    card2.classList.remove('flipped', 'error');
+                    flippedCards = [];
+                    canFlip = true;
+                }, 1000);
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('moves').textContent = moves;
+            document.getElementById('pairs').textContent = matchedPairs;
+        }
+
+        function showWinMessage() {
+            document.getElementById('finalMoves').textContent = moves;
+            document.getElementById('winMessage').classList.add('show');
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+    </script>
+</body>
+</html>
